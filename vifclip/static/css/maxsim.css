@@ -1,0 +1,174 @@
+/* Interactive MaxSim routing demo (project page, "MaxSim alignment" tab).
+   Self-contained: it only needs this file, static/js/maxsim-data.js, static/js/maxsim.js and static/images/maxsim/.
+   Everything is scoped under .msd so it cannot change the rest of the page. Palette follows the paper figure. */
+
+.msd {
+  --msd-teal: #2b9a8b;
+  --msd-teal-soft: #eef8f6;
+  --msd-teal-line: #7cc4ba;
+  --msd-orange: #bf7f2b;
+  --msd-orange-soft: #fdf5e8;
+  --msd-orange-line: #e0b878;
+  --msd-purple: #9a7bb6;
+  --msd-purple-soft: #ebdff2;
+  --msd-purple-ink: #6f4f91;
+  --msd-red: #c24f4c;
+  --msd-red-soft: #fcefee;
+  --msd-slate: #5c6a7c;
+  --msd-ink: #353a46;
+  --msd-muted: #6b7482;
+  --msd-card: #f8fafc;
+  --msd-border: #d6dde8;
+  --msd-math: "STIX Two Text", "Latin Modern Roman", "Cambria Math", "Times New Roman", Georgia, serif;
+  /* font, size and text color are inherited from the page; only the token symbols use the math serif */
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+.msd *, .msd *::before, .msd *::after { box-sizing: border-box; }
+.msd button { font: inherit; color: inherit; cursor: pointer; }
+.msd button:focus-visible { outline: 3px solid #5b8def; outline-offset: 2px; }
+.msd sub { font-size: 0.72em; line-height: 0; }
+
+.msd-hint { margin: 0 0 0.8em; font-size: 0.92em; color: var(--msd-muted); text-align: center; }
+
+/* ---- video picker: three compact pills ---- */
+.msd-videos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6em; margin-bottom: 1.1em; }
+.msd-video {
+  display: flex; gap: 0.6em; align-items: center; min-width: 0; max-width: 100%;
+  padding: 0.3em 0.9em 0.3em 0.3em; background: #fff; border: 1.5px solid var(--msd-border); border-radius: 999px; text-align: left;
+  transition: border-color .15s, background .15s;
+}
+.msd-video:hover { border-color: var(--msd-slate); }
+.msd-video[aria-pressed="true"] { border-color: var(--msd-teal); background: var(--msd-teal-soft); }
+.msd-video img { width: 3.4em; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 999px; flex: none; background: #dde3ea; }
+.msd-video-title { font-weight: 600; font-size: 0.9em; line-height: 1.25; }
+
+/* ---- stage: frames + registers on top, selected subcaption below, wire overlay on top of both ---- */
+.msd-stage { position: relative; }
+.msd-board { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 2.15fr); gap: 1.1rem; align-items: stretch; }
+.msd-panel { border: 1.5px dashed; border-radius: 14px; padding: 0.55rem 0.7rem 0.8rem; display: flex; flex-direction: column; min-width: 0; }
+.msd-panel-frames { border-color: var(--msd-teal-line); background: var(--msd-teal-soft); }
+.msd-panel-regs { border-color: var(--msd-orange-line); background: var(--msd-orange-soft); }
+.msd-panel-title { margin: 0 0 0.5rem; text-align: center; font-size: 0.95rem; font-weight: 500; }
+.msd-panel-frames .msd-panel-title { color: var(--msd-teal); }
+.msd-panel-regs .msd-panel-title { color: var(--msd-orange); }
+.msd-cells { display: grid; gap: 0.5rem; flex: 1; align-items: end; }
+.msd-panel-frames .msd-cells { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.msd-panel-regs .msd-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
+
+.msd-cell { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; width: 100%; transition: opacity .2s; }
+.msd-cell:hover { z-index: 20; }
+.msd-thumb {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #cfd8e0;
+  border: 2px solid transparent;
+  transform: scale(1);
+  transform-origin: center center;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.msd-thumb:hover {
+  z-index: 21;
+  transform: scale(2.35);
+  border-color: var(--msd-teal);
+  box-shadow: 0 10px 24px rgba(20, 33, 48, .3);
+}
+.msd-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.msd-arrow { position: relative; width: 2px; height: 14px; background: var(--msd-slate); margin: 3px 0 7px; opacity: .8; }
+.msd-arrow::after { content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); border: 4.5px solid transparent; border-top: 6px solid var(--msd-slate); border-bottom: 0; }
+
+.msd-tok {
+  position: relative; width: 100%; max-width: 68px; min-height: 50px; padding: 5px 2px 8px; text-align: center; overflow: hidden;
+  background: #fff; border: 1.5px solid var(--msd-slate); border-radius: 9px; color: var(--msd-slate);
+  transition: background .2s, border-color .2s, box-shadow .2s, color .2s;
+}
+.msd-tok-sym { display: block; font-family: var(--msd-math); font-style: italic; font-size: 1.3rem; line-height: 1.25; }
+.msd-tok-cos { display: block; font-size: 0.66rem; font-variant-numeric: tabular-nums; letter-spacing: .01em; opacity: .85; }
+.msd-tok-bar { position: absolute; left: 0; bottom: 0; height: 4px; background: currentColor; opacity: .35; }
+.msd-cell-reg .msd-tok { border-color: var(--msd-orange); color: var(--msd-orange); }
+.msd-cell-frame .msd-tok { border-color: var(--msd-teal); color: var(--msd-teal); }
+
+.msd.has-sel .msd-cell:not(.is-win) { opacity: .6; }
+.msd-cell.is-win .msd-tok { color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.msd-cell-frame.is-win .msd-tok { background: var(--msd-teal); border-color: var(--msd-teal); }
+.msd-cell-reg.is-win .msd-tok { background: var(--msd-orange); border-color: var(--msd-orange); }
+.msd-cell-frame.is-win .msd-thumb { border-color: var(--msd-teal); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--msd-teal); }
+
+/* ---- selected subcaption card ---- */
+.msd-card {
+  position: relative; margin: 3.2rem auto 0; max-width: 780px; padding: 1.7rem 1.4rem;
+  background: var(--msd-card); border: 1.5px solid var(--msd-border); border-radius: 12px; text-align: center;
+}
+.msd-badge {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); min-width: 3rem; padding: 0.15rem 0.8rem; text-align: center;
+  background: var(--msd-purple-soft); border: 1.5px solid var(--msd-purple); border-radius: 9px; color: var(--msd-purple-ink);
+  font-family: var(--msd-math); font-style: italic; font-size: 1.35rem; line-height: 1.5;
+}
+.msd-card-text { margin: 0; font-size: 1.05em; line-height: 1.5; }
+
+/* ---- wire overlay ---- */
+.msd-wire { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.msd-wire path.line { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.msd-wire path.head { stroke: none; }
+.msd-wire.is-frame path.line { stroke: var(--msd-teal); }
+.msd-wire.is-frame path.head { fill: var(--msd-teal); }
+.msd-wire.is-reg path.line { stroke: var(--msd-orange); }
+.msd-wire.is-reg path.head { fill: var(--msd-orange); }
+.msd-wire.is-anim path.line { animation: msd-draw .5s ease-out both; }
+.msd-wire.is-anim path.head { animation: msd-fade .2s .38s ease-out both; }
+@keyframes msd-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes msd-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- subcaption menu (left column): s1..sN (positives, same video) and n1..nM (negatives, other video); the text is shown in the card ---- */
+.msd-main { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.msd-menu { display: flex; flex-direction: column; gap: 0.9em; }
+.msd-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4em; }
+.msd-group-title { grid-column: 1 / -1; font-size: 0.92em; font-weight: 600; line-height: 1.25; }
+.msd-group-title small { display: block; font-weight: 400; color: var(--msd-muted); }
+.msd-group.pos .msd-group-title { color: var(--msd-teal); }
+.msd-group.neg .msd-group-title { color: var(--msd-red); }
+.msd-chip {
+  min-width: 0; padding: 0.05em 0.4em; text-align: center; font-family: var(--msd-math); font-style: italic; font-size: 1.05em; line-height: 1.6;
+  color: var(--msd-purple-ink); background: var(--msd-purple-soft); border: 1.5px solid var(--msd-purple); border-radius: 8px;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.msd-chip:hover { background: #fff; }
+.msd-chip[aria-pressed="true"] { background: var(--msd-purple); color: #fff; }
+.msd-group.neg .msd-chip { color: var(--msd-red); background: var(--msd-red-soft); border-style: dashed; border-color: #d98c8a; }
+.msd-group.neg .msd-chip:hover { background: #fff; }
+.msd-group.neg .msd-chip[aria-pressed="true"] { background: var(--msd-red); color: #fff; border-style: solid; border-color: var(--msd-red); }
+
+/* ---- narrow screens ---- */
+@media (max-width: 860px) {
+  /* narrow screens: the menu goes back above the diagram, as a wrapping row */
+  .msd-main { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .msd-menu { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0.5em 1.6em; }
+  .msd-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35em; }
+  .msd-group-title { margin-right: 0.3em; }
+  .msd-group-title small { display: inline; }
+  .msd-chip { min-width: 2.5em; padding: 0.05em 0.5em; }
+  .msd-board { grid-template-columns: minmax(0, 1fr); }
+  .msd-panel-regs .msd-cells { grid-template-columns: repeat(2, 64px); justify-content: center; gap: 1rem; }
+  .msd-panel-regs .msd-thumb, .msd-panel-regs .msd-arrow { display: none; }
+  .msd-thumb:hover { transform: scale(2); }
+}
+@media (max-width: 560px) {
+  .msd-panel { padding: 0.45rem 0.4rem 0.6rem; }
+  .msd-panel-frames .msd-cells { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0.7rem; }
+  .msd-card { padding: 1.7rem 0.9rem; margin-top: 3.2rem; }
+  .msd-card-text { font-size: 1.02rem; }
+  .msd-thumb:hover { transform: scale(1.8); }
+}
+@media (hover: none) {
+  .msd-thumb:hover { transform: none; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msd-wire.is-anim path.line, .msd-wire.is-anim path.head { animation: none; }
+  .msd *, .msd *::before, .msd *::after { transition: none !important; }
+}
