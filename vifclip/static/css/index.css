@@ -7,6 +7,8 @@ h1,h2,.publication-title{font-family:'Google Sans','Noto Sans',sans-serif;color:
 .publication-title{font-size:2.4rem;font-weight:700;line-height:1.22}
 .publication-title .accent{color:var(--accent)}
 .authors{margin-top:1.3rem;font-size:1.1rem;line-height:1.7}
+.authors a{color:inherit;text-decoration:none;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+.authors a:hover{color:var(--link,#2563eb);border-bottom-color:currentColor}
 .authors sup{color:var(--muted);font-size:.7em}
 .affil{color:var(--muted);font-size:.98rem;margin-top:.4rem}
 .note{color:var(--muted);font-size:.85rem;margin-top:.3rem}

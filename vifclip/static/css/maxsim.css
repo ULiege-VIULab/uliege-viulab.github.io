@@ -58,27 +58,8 @@
 .msd-panel-frames .msd-cells { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .msd-panel-regs .msd-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
 
-.msd-cell { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; width: 100%; transition: opacity .2s; }
-.msd-cell:hover { z-index: 20; }
-.msd-thumb {
-  position: relative;
-  z-index: 0;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #cfd8e0;
-  border: 2px solid transparent;
-  transform: scale(1);
-  transform-origin: center center;
-  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
-}
-.msd-thumb:hover {
-  z-index: 21;
-  transform: scale(2.35);
-  border-color: var(--msd-teal);
-  box-shadow: 0 10px 24px rgba(20, 33, 48, .3);
-}
+.msd-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; width: 100%; transition: opacity .2s; }
+.msd-thumb { width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; background: #cfd8e0; border: 2px solid transparent; transition: border-color .2s, box-shadow .2s; }
 .msd-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .msd-arrow { position: relative; width: 2px; height: 14px; background: var(--msd-slate); margin: 3px 0 7px; opacity: .8; }
 .msd-arrow::after { content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); border: 4.5px solid transparent; border-top: 6px solid var(--msd-slate); border-bottom: 0; }
@@ -102,15 +83,20 @@
 
 /* ---- selected subcaption card ---- */
 .msd-card {
-  position: relative; margin: 3.2rem auto 0; max-width: 780px; padding: 1.7rem 1.4rem;
+  position: relative; margin: 3.2rem auto 0; max-width: 780px; padding: 1.7rem 1.4rem 1rem;
   background: var(--msd-card); border: 1.5px solid var(--msd-border); border-radius: 12px; text-align: center;
 }
+.msd-card.is-neg { background: var(--msd-red-soft); border: 1.5px dashed #d98c8a; }
 .msd-badge {
   position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); min-width: 3rem; padding: 0.15rem 0.8rem; text-align: center;
   background: var(--msd-purple-soft); border: 1.5px solid var(--msd-purple); border-radius: 9px; color: var(--msd-purple-ink);
   font-family: var(--msd-math); font-style: italic; font-size: 1.35rem; line-height: 1.5;
 }
 .msd-card-text { margin: 0; font-size: 1.05em; line-height: 1.5; }
+.msd-card-note { margin: 0.6em 0 0; font-size: 0.92em; line-height: 1.4; }
+.msd-card-note.is-frame { color: var(--msd-teal); }
+.msd-card-note.is-reg { color: var(--msd-orange); }
+.msd-card-note.is-neg { color: var(--msd-red); }
 
 /* ---- wire overlay ---- */
 .msd-wire { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
@@ -156,17 +142,12 @@
   .msd-board { grid-template-columns: minmax(0, 1fr); }
   .msd-panel-regs .msd-cells { grid-template-columns: repeat(2, 64px); justify-content: center; gap: 1rem; }
   .msd-panel-regs .msd-thumb, .msd-panel-regs .msd-arrow { display: none; }
-  .msd-thumb:hover { transform: scale(2); }
 }
 @media (max-width: 560px) {
   .msd-panel { padding: 0.45rem 0.4rem 0.6rem; }
   .msd-panel-frames .msd-cells { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0.7rem; }
-  .msd-card { padding: 1.7rem 0.9rem; margin-top: 3.2rem; }
+  .msd-card { padding: 1.7rem 0.9rem 0.9rem; margin-top: 3.2rem; }
   .msd-card-text { font-size: 1.02rem; }
-  .msd-thumb:hover { transform: scale(1.8); }
-}
-@media (hover: none) {
-  .msd-thumb:hover { transform: none; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .msd-wire.is-anim path.line, .msd-wire.is-anim path.head { animation: none; }

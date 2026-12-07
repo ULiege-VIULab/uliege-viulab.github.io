@@ -40,7 +40,7 @@
   function build() {
     root.innerHTML = '';
     root.classList.add('msd', 'has-sel');
-    root.appendChild(el('p', 'msd-hint', 'Pick a video and a subcaption. The arrow goes to the token with the highest cosine similarity (the number in each token). Hover over a frame to enlarge it.'));
+    root.appendChild(el('p', 'msd-hint', 'Pick a video and a subcaption. The arrow goes to the token with the highest cosine similarity (the number in each token).'));
 
     var vbar = el('div', 'msd-videos');
     vbar.setAttribute('role', 'group');
@@ -78,8 +78,10 @@
     refs.card.setAttribute('aria-live', 'polite');
     refs.badge = el('div', 'msd-badge');
     refs.text = el('p', 'msd-card-text');
+    refs.note = el('p', 'msd-card-note');
     refs.card.appendChild(refs.badge);
     refs.card.appendChild(refs.text);
+    refs.card.appendChild(refs.note);
 
     refs.svg = document.createElementNS(SVGNS, 'svg');
     refs.svg.setAttribute('class', 'msd-wire');
@@ -154,7 +156,7 @@
 
   /* ---------- selected subcaption ---------- */
   function renderSub(animate) {
-    var s = sub(), win = argmax(s.sims);
+    var v = video(), s = sub(), win = argmax(s.sims);
     var lo = Math.min.apply(null, s.sims), hi = Math.max.apply(null, s.sims);
 
     refs.items.forEach(function (b, i) { if (b) b.setAttribute('aria-pressed', i === state.s ? 'true' : 'false'); });
@@ -164,8 +166,18 @@
       c.tok.querySelector('.msd-tok-bar').style.width = (hi > lo ? ((s.sims[t] - lo) / (hi - lo)) * 100 : 0) + '%';
     });
 
+    var neg = s.kind === 'negative';
+    refs.card.classList.toggle('is-neg', neg);
     refs.badge.innerHTML = labelHTML(state.s);
     refs.text.textContent = s.text;
+
+    // same short captions as the paper figure; the arrow itself shows the target token
+    var note, cls;
+    if (neg) { cls = isReg(win) ? 'is-reg' : 'is-neg'; note = 'Comes from another video: not relevant to any frame'; }
+    else if (isReg(win)) { cls = 'is-reg'; note = 'Spans several moments: not assignable to a single frame token'; }
+    else { cls = 'is-frame'; note = 'Matches frame ' + (win + 1) + ' only'; }
+    refs.note.className = 'msd-card-note ' + cls;
+    refs.note.textContent = note;
 
     refs.svg.setAttribute('class', 'msd-wire ' + (isReg(win) ? 'is-reg' : 'is-frame'));
     drawWire(animate);
